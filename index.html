@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>視覺錯覺博物館 · 24 個互動錯覺</title>
+<meta name="description" content="24 個以 Canvas 即時繪製的互動視覺錯覺：繆勒-萊爾、棋盤陰影、旋轉蛇、卡尼薩三角、負片後像、盲點測試等，每個都有揭曉真相開關。">
+<style>
+:root{
+  --bg:#0d0b1e; --panel:#171433; --panel2:#1f1a45; --ink:#eceaff; --muted:#a49fd0;
+  --line:#322b66; --accent:#c084fc; --accent2:#38d6c4; --warn:#ffb020; --danger:#ff5d73;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  background:radial-gradient(1100px 520px at 80% -10%,#2b1a5e 0,transparent 55%),var(--bg);color:var(--ink);line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:16px 14px 40px}
+header{padding:22px 4px 8px}
+.badge{display:inline-block;background:#2a1a52;color:#d3b8ff;border:1px solid #54389e;
+  padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:600}
+h1{margin:.35em 0 .15em;font-size:clamp(1.7rem,5vw,2.5rem);letter-spacing:.02em}
+.sub{color:var(--muted);margin:0;max-width:46em}
+.caution{background:#33270a;border:1px solid #6b5210;color:#ffd166;border-radius:var(--radius);
+  padding:12px 16px;margin:16px 0;font-size:.92rem}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.seg{display:inline-flex;flex-wrap:wrap;background:#120e2e;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--muted);padding:6px 14px;border-radius:999px;cursor:pointer;font:inherit;font-size:.9rem}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#240a3d;font-weight:700}
+.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px}
+@media(min-width:720px){.gallery{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:980px){.gallery{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;
+  cursor:pointer;text-align:left;color:var(--ink);font:inherit;width:100%}
+.card:hover{border-color:var(--accent)}
+.card canvas{width:100%;height:auto;display:block;border-radius:10px;background:#f4f4f6}
+.card .name{font-weight:700;margin-top:8px;font-size:.98rem}
+.card .en{color:var(--muted);font-size:.76rem}
+.tag{display:inline-block;padding:0 8px;border-radius:999px;font-size:.72rem;font-weight:700;vertical-align:2px}
+.tag.cat{background:#2a1a52;color:#d3b8ff;border:1px solid #54389e}
+.tag.anim{background:#0b2e2a;color:#7bf0dd;border:1px solid #1c5c50}
+.tag.warn{background:#33270a;color:#ffd166;border:1px solid #6b5210}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:16px}
+.panel h2{margin:0 0 4px;font-size:1.3rem}
+.panel .en{color:var(--muted);font-size:.86rem}
+canvas#detailCanvas{width:100%;height:auto;display:block;border-radius:12px;background:#f4f4f6;margin:12px 0}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:12px;
+  padding:10px 14px;font:inherit;cursor:pointer;min-height:44px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#240a3d;font-weight:800;border-color:var(--accent)}
+.btn[aria-pressed="true"]{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2) inset}
+.reveal-box{background:#0b2e2a;border:1px solid #1c5c50;border-radius:12px;padding:12px 14px;margin-top:12px}
+.hint{font-size:.84rem;color:var(--muted)}
+.ctl{margin:12px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;margin-bottom:2px}
+input[type=range]{width:100%;accent-color:var(--accent);height:30px;cursor:pointer}
+footer{margin-top:22px;color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padding-top:14px}
+a{color:#b8c8ff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="badge">Canvas 即時繪製 · 無圖片</span>
+  <h1>🌀 視覺錯覺博物館</h1>
+  <p class="sub">24 個經典錯覺，全部由程式即時畫出——所以「揭曉真相」時疊上的量測線與遮罩，
+  保證和圖案用的是同一組數字。點任一張卡片放大觀看，試著先相信眼睛，再打開真相。</p>
+</header>
+
+<div class="caution" role="note">
+  ⚠️ <strong>光敏感注意：</strong>部分錯覺含運動或閃爍圖案（標示「運動」者）。
+  若你對閃爍光線敏感、有癲癇病史，或觀看時感到頭暈、噁心、眼睛不適，請立即停止觀看。
+  所有動畫都可隨時暫停；系統若設定「減少動態效果」，動畫會預設暫停。
+</div>
+
+<div class="row">
+  <div class="seg" role="group" aria-label="分類篩選" id="filterSeg">
+    <button data-filter="all" aria-pressed="true">全部 24</button>
+    <button data-filter="geometry" aria-pressed="false">幾何與大小</button>
+    <button data-filter="brightness" aria-pressed="false">亮度與色彩</button>
+    <button data-filter="motion" aria-pressed="false">運動</button>
+    <button data-filter="physio" aria-pressed="false">生理與後像</button>
+  </div>
+  <button class="btn" id="pauseAllBtn" aria-pressed="false">⏸ 暫停所有動畫</button>
+</div>
+
+<section class="panel" id="detailPanel" hidden aria-live="polite">
+  <div class="row">
+    <div>
+      <h2 id="detailName">—</h2>
+      <div class="en" id="detailEn">—</div>
+    </div>
+    <button class="btn" id="closeDetailBtn">✕ 回到畫廊</button>
+  </div>
+  <canvas id="detailCanvas" width="720" height="540" aria-label="錯覺放大畫布"></canvas>
+  <p id="detailDesc" style="margin:6px 0"></p>
+  <p class="hint" id="detailHint"></p>
+  <div id="detailControls"></div>
+  <div class="row" style="margin-top:12px">
+    <div>
+      <button class="btn primary" id="revealBtn" aria-pressed="false">🔍 揭曉真相</button>
+      <button class="btn" id="pauseBtn" aria-pressed="false" hidden>⏸ 暫停動畫</button>
+    </div>
+    <div>
+      <button class="btn" id="prevBtn">← 上一個</button>
+      <button class="btn" id="nextBtn">下一個 →</button>
+    </div>
+  </div>
+  <div class="reveal-box" id="revealBox" hidden></div>
+</section>
+
+<div class="gallery" id="gallery"></div>
+
+<section class="panel">
+  <h2 style="font-size:1.05rem">為什麼大腦會被騙？</h2>
+  <p>視覺系統不是相機，而是一台推論機器：它用「物體通常如何」的經驗法則（捷思法）
+  把二維視網膜影像還原成三維世界。這些法則平常極為可靠——陰影中的表面本來就比較暗、
+  遠處的物體本來就比較小——但在刻意設計的圖案裡，法則被引向錯誤結論，於是產生錯覺。
+  知道真相後錯覺通常仍然存在，因為早期視覺處理不受意識控制；這正是它們迷人的地方。</p>
+</section>
+
+<footer>
+  <p><strong>免責聲明：</strong>本頁為教育與娛樂用途的視覺錯覺展示，非醫療建議，
+  不能取代專業診斷。錯覺體驗因人而異；若有持續的視覺異常、閃光、視野缺損等症狀，
+  請就醫檢查。光敏感者請謹慎觀看運動類錯覺。</p>
+</footer>
+</div>
+<script>
+"use strict";
+/* ============ Drawing helpers ============ */
+const TAU = Math.PI * 2;
+function bg(ctx, w, h, color) { ctx.fillStyle = color; ctx.fillRect(0, 0, w, h); }
+function circ(ctx, x, y, r, fill) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+}
+function ring(ctx, x, y, r, stroke, lw) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+  ctx.strokeStyle = stroke; ctx.lineWidth = lw || 3; ctx.stroke();
+}
+function line(ctx, x1, y1, x2, y2, stroke, lw) {
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.strokeStyle = stroke; ctx.lineWidth = lw || 3;
+  ctx.lineCap = "round"; ctx.stroke();
+}
+function rect(ctx, x, y, w, h, fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+function poly(ctx, pts, fill, stroke, lw) {
+  ctx.beginPath();
+  pts.forEach((p, i) => i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 3; ctx.stroke(); }
+}
+function label(ctx, text, x, y, color, size) {
+  ctx.fillStyle = color || "#222";
+  ctx.font = "bold " + (size || 20) + "px system-ui, sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text, x, y);
+}
+const REVEAL = "#e11d48";
+
+/* ============ Illusion catalogue (drawn, never images) ============ */
+const ILLUSIONS = [
+{ id:"muller-lyer", name:"繆勒-萊爾錯覺", en:"Müller-Lyer illusion", cat:"geometry",
+  desc:"上下兩條水平線，哪一條比較長？多數人覺得上面那條（箭尾朝外）比較長。",
+  revealText:"兩條線段完全等長。箭尾/箭頭的鰭片讓大腦誤判端點位置——它把圖形當成三維空間中牆角的透視線索來解讀。",
+  measure: () => ({ label:"兩條線段長度（相對單位）", a:52, b:52 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#f4f4f6");
+    const L=0.52*w, x0=(w-L)/2, x1=x0+L, fin=0.09*w;
+    const rows=[{y:0.34*h,out:true},{y:0.66*h,out:false}];
+    rows.forEach(r=>{
+      line(ctx,x0,r.y,x1,r.y,"#1a1a2e",5);
+      const d=r.out?-1:1;
+      line(ctx,x0,r.y,x0+d*fin,r.y-fin*0.7,"#1a1a2e",5);
+      line(ctx,x0,r.y,x0+d*fin,r.y+fin*0.7,"#1a1a2e",5);
+      line(ctx,x1,r.y,x1-d*fin,r.y-fin*0.7,"#1a1a2e",5);
+      line(ctx,x1,r.y,x1-d*fin,r.y+fin*0.7,"#1a1a2e",5);
+    });
+    if(reveal){
+      line(ctx,x0,0.16*h,x0,0.84*h,REVEAL,3);
+      line(ctx,x1,0.16*h,x1,0.84*h,REVEAL,3);
+      label(ctx,"等長",w/2,0.5*h,REVEAL,Math.max(16,h*0.045));
+    }
+  } },
+{ id:"ponzo", name:"龐佐錯覺", en:"Ponzo illusion", cat:"geometry",
+  desc:"兩條黃色橫桿，哪一條比較長？上面的看起來明顯比較長。",
+  revealText:"兩條橫桿等長。匯聚的斜線被大腦讀成「往遠方延伸的鐵軌」，於是上方橫桿被判定為較遠——同樣視網膜大小、距離較遠，推論出的實際大小就較大。",
+  measure: () => ({ label:"兩條橫桿長度（相對單位）", a:34, b:34 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#f4f4f6");
+    line(ctx,0.08*w,h,0.42*w,0,"#1a1a2e",5);
+    line(ctx,0.92*w,h,0.58*w,0,"#1a1a2e",5);
+    const L=0.34*w, x0=(w-L)/2;
+    rect(ctx,x0,0.30*h,L,0.045*h,"#f59e0b");
+    rect(ctx,x0,0.68*h,L,0.045*h,"#f59e0b");
+    if(reveal){
+      line(ctx,x0,0.18*h,x0,0.82*h,REVEAL,3);
+      line(ctx,x0+L,0.18*h,x0+L,0.82*h,REVEAL,3);
+      label(ctx,"等長",w/2,0.52*h,REVEAL,Math.max(16,h*0.045));
+    }
+  } },
+{ id:"ebbinghaus", name:"艾賓浩斯錯覺", en:"Ebbinghaus illusion", cat:"brightness",
+  desc:"左右兩個橘色圓，哪一個比較大？右邊的看起來大得多。",
+  revealText:"兩個橘色圓完全一樣大。周圍圓的大小提供了對比脈絡：被大圓包圍顯得小，被小圓包圍顯得大——大小判斷是相對的，不是絕對的。",
+  measure: () => ({ label:"中心圓半徑（相對單位）", a:55, b:55 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#f4f4f6");
+    const u=Math.min(w,h), cy=h/2, r=0.055*u;
+    const lx=0.27*w, rx=0.73*w;
+    for(let i=0;i<6;i++){
+      const a=i/6*TAU+0.26;
+      circ(ctx,lx+Math.cos(a)*0.20*u,cy+Math.sin(a)*0.20*u,0.105*u,"#9aa0b4");
+    }
+    for(let i=0;i<8;i++){
+      const a=i/8*TAU;
+      circ(ctx,rx+Math.cos(a)*0.115*u,cy+Math.sin(a)*0.115*u,0.032*u,"#9aa0b4");
+    }
+    circ(ctx,lx,cy,r,"#f97316"); circ(ctx,rx,cy,r,"#f97316");
+    if(reveal){
+      ring(ctx,lx,cy,r+4,REVEAL,3); ring(ctx,rx,cy,r+4,REVEAL,3);
+      line(ctx,lx-r,cy,lx+r,cy,REVEAL,2); line(ctx,rx-r,cy,rx+r,cy,REVEAL,2);
+      label(ctx,"一樣大",w/2,0.90*h,REVEAL,Math.max(16,h*0.045));
+    }
+  } },
+{ id:"checker-shadow", name:"棋盤陰影錯覺", en:"Checker shadow illusion (Adelson)", cat:"brightness",
+  desc:"標記 A 與 B 的兩個格子，哪個顏色比較深？A 看起來是深灰，B 看起來是淺灰。",
+  revealText:"A 與 B 是完全相同的灰色（同一個 RGB 值）。大腦會「扣除」陰影的影響來推估表面本身的顏色：B 在陰影裡還這麼亮，本色一定很淺——於是被看成淺灰。",
+  measure: () => ({ label:"A、B 灰階值（0–255）", a:144, b:144 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#e8e8ec");
+    const cols=8, rows=5, s=Math.min(w/8.6,h/5.6);
+    const ox=(w-cols*s)/2, oy=(h-rows*s)/2;
+    for(let r2=0;r2<rows;r2++) for(let c=0;c<cols;c++){
+      rect(ctx,ox+c*s,oy+r2*s,s,s,(c+r2)%2===0?"#cfcfcf":"#7a7a7a");
+    }
+    // cylinder
+    const cx=ox+6.7*s, topY=oy+0.25*s, cylH=2.7*s, cylR=0.55*s;
+    let grad=null;
+    if(ctx.createLinearGradient){ grad=ctx.createLinearGradient(cx-cylR,0,cx+cylR,0);
+      grad.addColorStop(0,"#1d7a3a"); grad.addColorStop(0.45,"#4ade80"); grad.addColorStop(1,"#14532d"); }
+    rect(ctx,cx-cylR,topY,cylR*2,cylH,grad||"#2e9e52");
+    ctx.beginPath(); ctx.ellipse(cx,topY,cylR,cylR*0.32,0,0,TAU);
+    ctx.fillStyle="#86efac"; ctx.fill();
+    // shadow cast to the lower-left, covering B
+    ctx.save();
+    ctx.translate(ox+5.4*s,oy+3.5*s); ctx.rotate(-0.28);
+    let sg=null;
+    if(ctx.createRadialGradient){ sg=ctx.createRadialGradient(0,0,s*0.3,0,0,s*2.5);
+      sg.addColorStop(0,"rgba(0,0,0,0.5)"); sg.addColorStop(1,"rgba(0,0,0,0)"); }
+    ctx.beginPath(); ctx.ellipse(0,0,s*2.5,s*1.15,0,0,TAU);
+    ctx.fillStyle=sg||"rgba(0,0,0,0.4)"; ctx.fill();
+    ctx.restore();
+    // A and B: identical fill, drawn after the shadow
+    const same="#909090";
+    rect(ctx,ox+2*s,oy+1*s,s,s,same);
+    rect(ctx,ox+5*s,oy+3*s,s,s,same);
+    label(ctx,"A",ox+2.5*s,oy+1.5*s,"#fff",s*0.5);
+    label(ctx,"B",ox+5.5*s,oy+3.5*s,"#fff",s*0.5);
+    if(reveal){
+      // same-colour bridge between A and B
+      ctx.save(); ctx.translate(ox+2.5*s,oy+1.5*s); ctx.rotate(Math.atan2(2*s,3*s));
+      rect(ctx,0,-s*0.16,Math.hypot(3*s,2*s),s*0.32,same); ctx.restore();
+      ctx.strokeStyle=REVEAL; ctx.lineWidth=3;
+      ctx.strokeRect(ox+2*s,oy+1*s,s,s); ctx.strokeRect(ox+5*s,oy+3*s,s,s);
+      label(ctx,"A = B 同色",w/2,0.94*h,REVEAL,Math.max(16,h*0.045));
+    }
+  } },
+{ id:"hermann", name:"赫爾曼格錯覺", en:"Hermann grid illusion", cat:"brightness",
+  desc:"盯著白色格線的交叉處——眼角餘光裡，交叉處好像有灰色斑點在閃爍；直視時卻消失。",
+  revealText:"交叉處只有純白，沒有任何灰點。周邊視野的側抑制讓被白色包圍較多的交叉處顯得較暗；中央凹解析度高、感受野小，所以直視時斑點消失。",
+  measure: () => ({ label:"交叉處灰階值（255=純白）", a:255, b:255 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#111116");
+    const cols=5, rows=4, s=Math.min(w/(cols+0.6),h/(rows+0.6)), gap=s*0.34;
+    const ox=(w-(cols*s+(cols-1)*gap))/2, oy=(h-(rows*s+(rows-1)*gap))/2;
+    for(let r2=0;r2<rows;r2++) for(let c=0;c<cols;c++)
+      rect(ctx,ox+c*(s+gap),oy+r2*(s+gap),s,s,"#ffffff");
+    if(reveal){
+      for(let r2=0;r2<rows-1;r2++) for(let c=0;c<cols-1;c++)
+        ring(ctx,ox+c*(s+gap)+s+gap/2,oy+r2*(s+gap)+s+gap/2,gap*0.42,REVEAL,3);
+      label(ctx,"交叉處是純白",w/2,0.94*h,"#ff8fa0",Math.max(15,h*0.04));
+    }
+  } },
+{ id:"cafe-wall", name:"咖啡牆錯覺", en:"Café wall illusion", cat:"geometry",
+  desc:"一排排磚塊之間的水平線，看起來是不是歪歪斜斜、像楔子一樣傾斜？",
+  revealText:"所有水平線完全平行。交錯的黑白磚塊與灰色灰泥線，讓大腦的傾斜偵測器被局部對比誤導，產生傾斜的感覺。",
+  measure: () => ({ label:"水平線傾斜角度（度）", a:0, b:0 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#8a8a8a");
+    const rows=6, bh=h/rows, bw=w/4.2;
+    for(let r2=0;r2<rows;r2++){
+      const off=(r2%2)*bw/2;
+      for(let c=-1;c<6;c++)
+        rect(ctx,c*bw+off,r2*bh+2,bw-3,bh-4,(c+r2)%2===0?"#15151c":"#f5f5f5");
+    }
+    if(reveal){
+      for(let r2=1;r2<rows;r2++) line(ctx,0,r2*bh,w,r2*bh,REVEAL,3);
+      label(ctx,"完全平行",w/2,0.06*h,REVEAL,Math.max(16,h*0.045));
+    }
+  } },
+{ id:"rotating-snakes", name:"旋轉蛇錯覺", en:"Rotating snakes (peripheral drift)", cat:"motion", caution:true,
+  desc:"眼睛移動或眨眼時，這些圓盤好像在緩緩轉動；盯住其中一個，它就停下來。",
+  revealText:"圖案完全靜止（程式沒有讓它動）。高對比的亮度階梯讓周邊視野的運動偵測器誤報方向，產生「週邊漂移」；中央視野不受影響，所以直視處是靜止的。",
+  measure: () => ({ label:"圖案角速度（度/秒）", a:0, b:0 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#d8d8de");
+    const cols=["#101018","#2b4bd8","#ffffff","#f7d117"];
+    const centers=[[0.27,0.28],[0.73,0.28],[0.27,0.72],[0.73,0.72]];
+    const R=Math.min(w,h)*0.21;
+    centers.forEach((cen,ci)=>{
+      const cx=cen[0]*w, cy=cen[1]*h;
+      [1,0.76,0.52,0.30].forEach((fr,ri)=>{
+        const r=R*fr, segs=28;
+        for(let i=0;i<segs;i++){
+          const a0=(i/segs)*TAU+ri*0.22+ci*0.5, a1=((i+1)/segs)*TAU+ri*0.22+ci*0.5;
+          ctx.beginPath(); ctx.arc(cx,cy,r,a0,a1);
+          ctx.strokeStyle=cols[(i+ri)%4]; ctx.lineWidth=R*0.20; ctx.stroke();
+        }
+      });
+      circ(ctx,cx,cy,R*0.10,"#101018");
+    });
+    if(reveal){
+      centers.forEach(cen=>ring(ctx,cen[0]*w,cen[1]*h,R*1.08,REVEAL,3));
+      label(ctx,"完全靜止",w/2,0.5*h,REVEAL,Math.max(16,h*0.045));
+    }
+  } },
+{ id:"kanizsa", name:"卡尼薩三角", en:"Kanizsa triangle", cat:"geometry",
+  desc:"你是不是看到一個比背景更亮的白色三角形，邊緣還很銳利？",
+  revealText:"那個三角形不存在——沒有畫任何邊線或填充。三個「缺口圓」暗示有東西遮住它們，大腦自動補出一個遮擋物的輪廓（主觀輪廓），甚至覺得它比較亮。",
+  measure: () => ({ label:"三角形邊線實際繪製長度", a:0, b:0 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#f4f4f6");
+    const u=Math.min(w,h), R=0.16*u;
+    const verts=[[0.5*w,0.20*h],[0.24*w,0.76*h],[0.76*w,0.76*h]];
+    const cen=[0.5*w,0.58*h];
+    verts.forEach(v=>{
+      const ang=Math.atan2(cen[1]-v[1],cen[0]-v[0]);
+      ctx.beginPath();
+      ctx.moveTo(v[0],v[1]);
+      ctx.arc(v[0],v[1],R,ang+0.62,ang+TAU-0.62);
+      ctx.closePath(); ctx.fillStyle="#15151c"; ctx.fill();
+    });
+    if(reveal){
+      poly(ctx,verts,null,REVEAL,3);
+      verts.forEach(v=>ring(ctx,v[0],v[1],R,REVEAL,2));
+      label(ctx,"沒有三角形，只有三個缺口圓",w/2,0.94*h,REVEAL,Math.max(15,h*0.04));
+    }
+  } },
+{ id:"waterfall", name:"瀑布錯覺", en:"Waterfall illusion (motion aftereffect)", cat:"motion", animated:true, caution:true,
+  desc:"盯著中央十字看移動的條紋約 20 秒，然後按「看靜止測試圖」——靜止的條紋好像在往上漂。",
+  revealText:"運動偵測神經元在持續刺激後疲勞（適應），靜止畫面中「向下」訊號變弱、「向上」訊號相對突出，於是感覺到反方向運動。這是神經適應的直接證據。",
+  measure: () => ({ label:"測試圖實際移動速度", a:0, b:0 }),
+  draw(ctx,w,h,t,reveal,state){
+    bg(ctx,w,h,"#f4f4f6");
+    const barH=h/9, test=state&&state.waterfallTest;
+    const off=test?0:(t*h*0.22)%(barH*2);
+    for(let y=-barH*2+off;y<h+barH;y+=barH*2)
+      rect(ctx,w*0.12,y,w*0.76,barH,"#1a1a2e");
+    line(ctx,w/2-14,h/2,w/2+14,h/2,REVEAL,4);
+    line(ctx,w/2,h/2-14,w/2,h/2+14,REVEAL,4);
+    if(reveal) label(ctx,test?"測試圖完全靜止":"條紋向下移動中",w/2,0.06*h,REVEAL,Math.max(15,h*0.04));
+  } },
+{ id:"color-assimilation", name:"色彩同化", en:"Color assimilation (Munker–White)", cat:"brightness",
+  desc:"上下兩組橘色條紋，顏色看起來一樣嗎？上面偏紅、下面偏黃綠？",
+  revealText:"兩組橘色條紋是完全相同的顏色。細密的周圍條紋色彩會「同化」進目標色：被洋紅包圍顯得偏紅，被綠色包圍顯得偏黃——與對比效應方向相反，取決於圖案尺度。",
+  measure: () => ({ label:"橘色條紋色值（R 通道）", a:232, b:232 }),
+  draw(ctx,w,h,t,reveal){
+    const orange="#e8862a";
+    const panel=(y0,y1,stripe)=>{
+      if(reveal){ rect(ctx,0,y0,w,y1-y0,"#9a9aa2"); }
+      else{
+        const sh=(y1-y0)/9;
+        for(let i=0;i<9;i++) rect(ctx,0,y0+i*sh,w,sh,i%2===0?stripe:"#ffffff");
+      }
+      for(let i=0;i<6;i++) rect(ctx,w*(0.08+i*0.155),y0+(y1-y0)*0.12,w*0.075,(y1-y0)*0.76,orange);
+    };
+    panel(0,h/2,"#c2187a");
+    panel(h/2,h,"#1f9d55");
+    if(reveal) label(ctx,"橘色完全相同",w/2,h/2,REVEAL,Math.max(16,h*0.045));
+  } },
+{ id:"vertical-horizontal", name:"垂直–水平錯覺", en:"Vertical–horizontal illusion", cat:"geometry",
+  desc:"倒 T 形的垂直線和水平線，哪一條比較長？垂直的看起來長一些。",
+  revealText:"兩條線等長。我們傾向高估垂直距離（可能與視野形狀、眼球運動與重力經驗有關），所以垂直線被看得比較長。",
+  measure: () => ({ label:"垂直線 / 水平線長度（相對單位）", a:56, b:56 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#f4f4f6");
+    const L=0.56*Math.min(w,h)*1.15, cx=w/2, baseY=0.80*h;
+    line(ctx,cx-L/2,baseY,cx+L/2,baseY,"#1a1a2e",6);
+    line(ctx,cx,baseY,cx,baseY-L,"#1a1a2e",6);
+    if(reveal){
+      ctx.strokeStyle=REVEAL; ctx.lineWidth=3;
+      ctx.strokeRect(cx-L/2,baseY-L,L,L);
+      label(ctx,"等長（正方形）",cx,baseY-L-0.05*h,REVEAL,Math.max(16,h*0.045));
+    }
+  } },
+{ id:"delboeuf", name:"德爾伯夫圓錯覺", en:"Delboeuf illusion", cat:"brightness",
+  desc:"左右兩個實心圓，哪個比較大？左邊貼近外環的看起來比較大。",
+  revealText:"兩個實心圓一樣大。外環與內圓距離近時，大小被同化而高估；距離遠時則被對比而低估。艾賓浩斯錯覺是同一家族。",
+  measure: () => ({ label:"實心圓半徑（相對單位）", a:80, b:80 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#f4f4f6");
+    const u=Math.min(w,h), cy=h/2, r=0.080*u;
+    circ(ctx,0.28*w,cy,r,"#1a1a2e"); ring(ctx,0.28*w,cy,r*1.45,"#1a1a2e",4);
+    circ(ctx,0.72*w,cy,r,"#1a1a2e"); ring(ctx,0.72*w,cy,r*2.7,"#1a1a2e",4);
+    if(reveal){
+      ring(ctx,0.28*w,cy,r+5,REVEAL,3); ring(ctx,0.72*w,cy,r+5,REVEAL,3);
+      label(ctx,"一樣大",w/2,0.90*h,REVEAL,Math.max(16,h*0.045));
+    }
+  } }
+];
+</script>
+<script>
+"use strict";
+ILLUSIONS.push(
+{ id:"hering", name:"赫林錯覺", en:"Hering illusion", cat:"geometry",
+  desc:"兩條紅色垂直線是不是向外彎曲、像括號一樣？",
+  revealText:"兩條線完全筆直且平行。放射狀背景讓大腦過度修正「透視匯聚」，把直線看成彎曲——和龐佐錯覺同屬透視誤讀。",
+  measure: () => ({ label:"垂直線彎曲量", a:0, b:0 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#f4f4f6");
+    const cx=w/2, cy=h/2;
+    for(let i=0;i<24;i++){
+      const a=i/24*TAU;
+      line(ctx,cx,cy,cx+Math.cos(a)*w,cy+Math.sin(a)*h,"#9aa0b4",2);
+    }
+    line(ctx,0.34*w,0.08*h,0.34*w,0.92*h,"#d92638",6);
+    line(ctx,0.66*w,0.08*h,0.66*w,0.92*h,"#d92638",6);
+    if(reveal){
+      line(ctx,0.34*w,0,0.34*w,h,REVEAL,2);
+      line(ctx,0.66*w,0,0.66*w,h,REVEAL,2);
+      label(ctx,"筆直且平行",cx,0.05*h,REVEAL,Math.max(16,h*0.045));
+    }
+  } },
+{ id:"motion-induced", name:"運動誘導位移", en:"Motion-induced position shift", cat:"motion", animated:true, caution:true,
+  desc:"中央的十字好像被背景圓點推著左右搖晃？盯著它看。",
+  revealText:"十字完全固定不動（程式從未移動它）。大腦把背景運動部分歸因到目標物體上，修正了它的知覺位置——運動與位置的判斷會互相污染。",
+  measure: () => ({ label:"十字水平位移量", a:0, b:0 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#14142a");
+    const off=Math.sin(t*1.6)*0.055*w;
+    for(let r2=0;r2<7;r2++) for(let c=0;c<11;c++)
+      circ(ctx,w*(0.06+c*0.088)+off,h*(0.10+r2*0.135),Math.min(w,h)*0.016,"#7c8cff");
+    circ(ctx,w/2,h/2,Math.min(w,h)*0.075,"#14142a");
+    line(ctx,w/2-16,h/2,w/2+16,h/2,"#ffd166",5);
+    line(ctx,w/2,h/2-16,w/2,h/2+16,"#ffd166",5);
+    if(reveal){
+      ctx.strokeStyle=REVEAL; ctx.lineWidth=3;
+      ctx.strokeRect(w/2-Math.min(w,h)*0.10,h/2-Math.min(w,h)*0.10,Math.min(w,h)*0.20,Math.min(w,h)*0.20);
+      label(ctx,"十字固定不動",w/2,0.06*h,"#ff8fa0",Math.max(15,h*0.04));
+    }
+  } },
+{ id:"afterimage", name:"負片後像", en:"Negative afterimage", cat:"physio", caution:true,
+  desc:"按「開始凝視」，盯著中央黑點 20 秒不要移開視線；畫面變白後，你會看到正常顏色的影像。",
+  revealText:"長時間凝視讓對應顏色的感光細胞與對抗通道神經元適應疲勞；看向白牆時，未疲勞的互補色通道相對突出，於是浮現反轉的顏色。眨眼或移動視線，後像會跟著移動——它在你的眼睛裡，不在牆上。",
+  measure: () => ({ label:"白畫面上的實際圖案", a:0, b:0 }),
+  draw(ctx,w,h,t,reveal,state){
+    const phase=state?state.afterimage.phase:"idle";
+    if(phase==="blank"){
+      bg(ctx,w,h,"#ffffff");
+      circ(ctx,w/2,h/2,6,"#333");
+      label(ctx,"看到顏色了嗎？",w/2,0.88*h,"#888",Math.max(15,h*0.04));
+      return;
+    }
+    // inverted-colour scene: cyan sky, magenta sun, yellow-green ground, blue house
+    bg(ctx,w,h,"#22d3ee");
+    circ(ctx,0.78*w,0.24*h,Math.min(w,h)*0.11,"#e879f9");
+    rect(ctx,0,0.68*h,w,0.32*h,"#a3e635");
+    rect(ctx,0.16*w,0.44*h,0.24*w,0.26*h,"#2563eb");
+    poly(ctx,[[0.13*w,0.44*h],[0.28*w,0.28*h],[0.43*w,0.44*h]],"#7c2d12");
+    rect(ctx,0.25*w,0.55*h,0.06*w,0.15*h,"#facc15");
+    circ(ctx,w/2,h/2,6,"#111");
+    if(reveal) label(ctx,"凝視中央黑點，顏色將反轉",w/2,0.07*h,"#7c2d12",Math.max(15,h*0.04));
+  } },
+{ id:"blind-spot", name:"盲點測試", en:"Blind spot test", cat:"physio",
+  desc:"遮住左眼，用右眼盯著左邊的十字，慢慢把螢幕拉近或推遠（或拖動下方滑桿移動圓點）——圓點會在某個位置消失。",
+  revealText:"視神經離開眼球的地方沒有感光細胞，形成盲點。圓點落在盲點上時完全看不見，但你不會感覺到「黑洞」——大腦會用周圍背景把缺口填補起來。",
+  measure: () => ({ label:"盲點處感光細胞數量", a:0, b:0 }),
+  draw(ctx,w,h,t,reveal,state){
+    bg(ctx,w,h,"#ffffff");
+    const off=state?state.blindOffset:0.32;
+    const cx=0.22*w, cy=h/2;
+    line(ctx,cx-16,cy,cx+16,cy,"#1a1a2e",5);
+    line(ctx,cx,cy-16,cx,cy+16,"#1a1a2e",5);
+    circ(ctx,cx+off*w,cy,Math.min(w,h)*0.035,"#d92638");
+    if(reveal){
+      ring(ctx,cx+off*w,cy,Math.min(w,h)*0.07,REVEAL,3);
+      label(ctx,"遮左眼，右眼盯十字",w/2,0.10*h,REVEAL,Math.max(15,h*0.04));
+      label(ctx,"圓點消失處 = 盲點",w/2,0.90*h,REVEAL,Math.max(15,h*0.04));
+    }
+  } },
+{ id:"jastrow", name:"賈斯特羅錯覺", en:"Jastrow illusion", cat:"geometry",
+  desc:"上下兩個扇形，哪一個比較大？下面那個看起來明顯大一號。",
+  revealText:"兩個扇形完全相同（同一個形狀平移）。相鄰邊的長短對比欺騙了大小判斷：下扇形的上緣貼著上扇形的下緣，短邊對長邊，讓下者顯得更大。",
+  measure: () => ({ label:"扇形外半徑（相對單位）", a:340, b:340 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#f4f4f6");
+    const u=Math.min(w,h);
+    const sector=(cx,cy,fill)=>{
+      const rOut=0.34*u, rIn=0.17*u, a0=-0.62, a1=0.62;
+      ctx.beginPath();
+      ctx.arc(cx,cy,rOut,a0,a1);
+      ctx.arc(cx,cy,rIn,a1,a0,true);
+      ctx.closePath(); ctx.fillStyle=fill; ctx.fill();
+      ctx.strokeStyle="#1a1a2e"; ctx.lineWidth=3; ctx.stroke();
+    };
+    // identical sectors, rotated so they stack like classic Jastrow fans
+    ctx.save(); ctx.translate(0.30*w,0.30*h); ctx.rotate(0.5);
+    sector(0,0,"#f59e0b"); ctx.restore();
+    ctx.save(); ctx.translate(0.30*w,0.30*h+0.30*u); ctx.rotate(0.5);
+    sector(0,0,"#38bdf8"); ctx.restore();
+    if(reveal) label(ctx,"兩個扇形完全相同",w/2,0.93*h,REVEAL,Math.max(16,h*0.045));
+  } },
+{ id:"poggendorff", name:"波根多夫錯覺", en:"Poggendorff illusion", cat:"geometry",
+  desc:"左邊的斜線穿過長方形後，應該從右邊哪個位置出來？它看起來會錯位。",
+  revealText:"左右兩段是同一條直線，完全對齊。遮擋物讓大腦在估計「被遮住的那段」時出錯，位置判斷被長方形的邊緣牽引。",
+  measure: () => ({ label:"左右線段對齊誤差", a:0, b:0 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#f4f4f6");
+    const x1=0.06*w, y1=0.82*h, x2=0.94*w, y2=0.18*h;
+    line(ctx,x1,y1,x2,y2,"#1a1a2e",6);
+    if(reveal){
+      ctx.globalAlpha=0.35;
+      rect(ctx,0.40*w,0.08*h,0.20*w,0.84*h,"#64748b");
+      ctx.globalAlpha=1;
+      line(ctx,x1,y1,x2,y2,REVEAL,3);
+      label(ctx,"同一條直線",w/2,0.06*h,REVEAL,Math.max(16,h*0.045));
+    }else{
+      rect(ctx,0.40*w,0.08*h,0.20*w,0.84*h,"#64748b");
+    }
+  } },
+{ id:"zollner", name:"佐爾納錯覺", en:"Zöllner illusion", cat:"geometry",
+  desc:"幾條長斜線彼此平行嗎？它們看起來好像交替傾斜、快要相撞。",
+  revealText:"長線完全平行。短斜紋的方向干擾了方向偵測器，讓平行線被看成傾斜——局部方向訊號污染了整體方向判斷。",
+  measure: () => ({ label:"長線之間角度差（度）", a:0, b:0 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#f4f4f6");
+    const n=5;
+    for(let i=0;i<n;i++){
+      const x=w*(0.16+i*0.17);
+      line(ctx,x-0.10*w,0.92*h,x+0.10*w,0.08*h,"#1a1a2e",5);
+      const dir=i%2===0?1:-1;
+      for(let j=0;j<9;j++){
+        const f=j/8, px=x-0.10*w+f*0.20*w, py=0.92*h-f*0.84*h;
+        line(ctx,px-dir*0.035*w,py-0.045*h,px+dir*0.035*w,py+0.045*h,"#1a1a2e",4);
+      }
+      if(reveal) line(ctx,x-0.10*w,0.92*h,x+0.10*w,0.08*h,REVEAL,2);
+    }
+    if(reveal) label(ctx,"長線完全平行",w/2,0.05*h,REVEAL,Math.max(16,h*0.045));
+  } },
+{ id:"scintillating-grid", name:"閃爍格錯覺", en:"Scintillating grid illusion", cat:"brightness",
+  desc:"看著格線交叉處的白點——眼角餘光裡的白點好像變成黑點在閃爍。",
+  revealText:"所有圓點都是純白。周邊視野解析度低，灰線與黑底的對比訊號在交叉處溢出，讓白點被看成暗點；直視的白點則正常——和赫爾曼格是近親。",
+  measure: () => ({ label:"圓點灰階值（255=純白）", a:255, b:255 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#0a0a10");
+    const cols=6, rows=5;
+    const gx=i=>w*(0.10+i*0.16), gy=j=>h*(0.12+j*0.19);
+    for(let i=0;i<cols;i++) line(ctx,gx(i),gy(0),gx(i),gy(rows-1),"#8a8a96",Math.min(w,h)*0.028);
+    for(let j=0;j<rows;j++) line(ctx,gx(0),gy(j),gx(cols-1),gy(j),"#8a8a96",Math.min(w,h)*0.028);
+    for(let i=0;i<cols;i++) for(let j=0;j<rows;j++)
+      circ(ctx,gx(i),gy(j),Math.min(w,h)*0.026,"#ffffff");
+    if(reveal){
+      for(let i=0;i<cols;i++) for(let j=0;j<rows;j++)
+        ring(ctx,gx(i),gy(j),Math.min(w,h)*0.04,REVEAL,2);
+      label(ctx,"所有圓點都是純白",w/2,0.95*h,"#ff8fa0",Math.max(15,h*0.04));
+    }
+  } },
+{ id:"fraser-spiral", name:"弗雷澤螺旋", en:"Fraser spiral illusion", cat:"geometry",
+  desc:"這看起來像一條向中心捲入的螺旋，對嗎？用手指沿著它追蹤看看。",
+  revealText:"沒有螺旋——只有一圈圈獨立的同心圓。扭曲的棋盤格紋理產生局部傾斜訊號，大腦把圓環誤讀成螺旋。追蹤任何一圈，你會回到起點。",
+  measure: () => ({ label:"螺旋圈數（實際）", a:0, b:0 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#c9ccd6");
+    const cx=w/2, cy=h/2, u=Math.min(w,h);
+    const rings=7;
+    for(let ri=0;ri<rings;ri++){
+      const r=u*(0.07+ri*0.058), segs=36+ri*8;
+      for(let i=0;i<segs;i++){
+        const a0=(i/segs)*TAU+ri*0.35, a1=((i+1)/segs)*TAU+ri*0.35;
+        ctx.beginPath(); ctx.arc(cx,cy,r,a0,a1);
+        ctx.strokeStyle=i%2===0?"#15151c":"#f5f5f5";
+        ctx.lineWidth=u*0.045; ctx.stroke();
+      }
+    }
+    if(reveal){
+      ring(ctx,cx,cy,u*(0.07+3*0.058),REVEAL,4);
+      label(ctx,"是同心圓，不是螺旋",cx,0.06*h,REVEAL,Math.max(16,h*0.045));
+    }
+  } },
+{ id:"shepard-tables", name:"謝潑德桌面", en:"Shepard tables illusion", cat:"geometry",
+  desc:"兩張桌面，哪一張比較長、比較窄？左邊的看起來細長，右邊的看起來短胖。",
+  revealText:"兩張桌面是完全相同的平行四邊形，只是旋轉了方向。大腦自動把桌面解讀成三維透視中的平面，並「修正」了它的形狀——修正過頭就成了錯覺。",
+  measure: () => ({ label:"桌面長邊長度（相對單位）", a:220, b:220 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#f4f4f6");
+    const u=Math.min(w,h);
+    // one parallelogram, drawn twice (second rotated 90 degrees)
+    const shape=[[0,0],[0.44,0.11],[0.30,0.27],[-0.14,0.16]];
+    const drawTable=(cx,cy,rot,fill)=>{
+      const pts=shape.map(p=>{
+        const x=p[0]*u, y=p[1]*u;
+        return [cx+x*Math.cos(rot)-y*Math.sin(rot), cy+x*Math.sin(rot)+y*Math.cos(rot)];
+      });
+      // legs
+      [pts[0],pts[1],pts[2],pts[3]].forEach(p=>line(ctx,p[0],p[1],p[0],p[1]+0.16*u,"#64748b",4));
+      poly(ctx,pts,fill,"#1a1a2e",3);
+      return pts;
+    };
+    const a=drawTable(0.16*w,0.30*h,0,"#f59e0b");
+    const b=drawTable(0.72*w,0.22*h,Math.PI/2,"#38bdf8");
+    if(reveal){
+      poly(ctx,a,null,REVEAL,3); poly(ctx,b,null,REVEAL,3);
+      label(ctx,"形狀完全相同，只是旋轉",w/2,0.93*h,REVEAL,Math.max(16,h*0.045));
+    }
+  } },
+{ id:"lilac-chaser", name:"紫丁香追逐者", en:"Lilac chaser", cat:"motion", animated:true, caution:true,
+  desc:"盯著中央十字：紫色圓點逐一消失，好像有一個綠色圓點在繞圈追逐，紫點也漸漸不見。",
+  revealText:"沒有綠點，也沒有紫點消失（除了一個輪流熄滅）。紫色的負片後像產生互補的綠色；持續凝視讓靜止的紫點被特羅克斯勒消退抹除，只剩移動的後像。",
+  measure: () => ({ label:"綠色圓點實際數量", a:0, b:0 }),
+  draw(ctx,w,h,t,reveal,state){
+    bg(ctx,w,h,"#b9b9c2");
+    const cx=w/2, cy=h/2, u=Math.min(w,h), R=0.34*u, n=12;
+    const missing=reveal?-1:Math.floor(t*7)%n;
+    for(let i=0;i<n;i++){
+      if(i===missing) continue;
+      const a=i/n*TAU-Math.PI/2;
+      const x=cx+Math.cos(a)*R, y=cy+Math.sin(a)*R;
+      let g=null;
+      if(ctx.createRadialGradient){ g=ctx.createRadialGradient(x,y,0,x,y,u*0.075);
+        g.addColorStop(0,"rgba(216,130,240,0.95)"); g.addColorStop(1,"rgba(216,130,240,0)"); }
+      circ(ctx,x,y,u*0.075,g||"rgba(216,130,240,0.8)");
+    }
+    line(ctx,cx-14,cy,cx+14,cy,"#1a1a2e",4);
+    line(ctx,cx,cy-14,cx,cy+14,"#1a1a2e",4);
+    if(reveal) label(ctx,"沒有綠點，只有後像",cx,0.06*h,REVEAL,Math.max(15,h*0.04));
+  } },
+{ id:"ehrenstein", name:"埃倫斯坦錯覺", en:"Ehrenstein illusion", cat:"geometry",
+  desc:"中央是不是有一個比背景更亮的圓盤，邊緣還隱約可見？",
+  revealText:"中央什麼都沒有畫——亮度與背景完全相同。放射線段的端點暗示了一個圓形邊界，大腦補出主觀輪廓，並把圓內知覺為更亮（和卡尼薩三角同族）。",
+  measure: () => ({ label:"中央圓盤實際繪製面積", a:0, b:0 }),
+  draw(ctx,w,h,t,reveal){
+    bg(ctx,w,h,"#f4f4f6");
+    const cx=w/2, cy=h/2, u=Math.min(w,h);
+    for(let i=0;i<12;i++){
+      const a=i/12*TAU;
+      line(ctx,cx+Math.cos(a)*0.17*u,cy+Math.sin(a)*0.17*u,
+               cx+Math.cos(a)*0.42*u,cy+Math.sin(a)*0.42*u,"#1a1a2e",6);
+    }
+    if(reveal){
+      ctx.save();
+      if(ctx.setLineDash) ctx.setLineDash([8,7]);
+      ring(ctx,cx,cy,0.17*u,REVEAL,3);
+      ctx.restore();
+      label(ctx,"圓盤不存在",cx,0.93*h,REVEAL,Math.max(16,h*0.045));
+    }
+  } },
+);
+const ILLUSION_BY_ID = {};
+ILLUSIONS.forEach(x => { ILLUSION_BY_ID[x.id] = x; });
+const CATEGORIES = {
+  geometry: "幾何與大小", brightness: "亮度與色彩",
+  motion: "運動", physio: "生理與後像",
+};
+</script>
+<script>
+"use strict";
+/* ============ App state & logic ============ */
+function prefersReducedMotion() {
+  try {
+    return typeof window !== "undefined" && typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch (e) { return false; }
+}
+const state = {
+  selectedId: null, reveal: false, filter: "all",
+  paused: prefersReducedMotion(), t: 0,
+  blindOffset: 0.32, waterfallTest: false,
+  afterimage: { phase: "idle", remaining: 0 },
+};
+function getIllusion(id) { return ILLUSION_BY_ID[id] || null; }
+function visibleIds() {
+  return ILLUSIONS.filter(x => state.filter === "all" || x.cat === state.filter).map(x => x.id);
+}
+function setFilter(cat) {
+  state.filter = (cat === "all" || CATEGORIES[cat]) ? cat : "all";
+  syncGallery(); syncFilterUI();
+  return visibleIds();
+}
+function renderIllusion(id, ctx, w, h, t, reveal) {
+  const ill = getIllusion(id);
+  if (!ill || !ctx) return false;
+  ill.draw(ctx, w, h, t != null ? t : state.t, !!reveal, state);
+  return true;
+}
+function openDetail(id) {
+  const ill = getIllusion(id);
+  if (!ill) return null;
+  state.selectedId = id;
+  state.reveal = false;
+  state.waterfallTest = false;
+  state.afterimage = { phase: "idle", remaining: 0 };
+  syncDetail();
+  const panel = document.getElementById("detailPanel");
+  if (panel && panel.scrollIntoView) { try { panel.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }
+  return ill;
+}
+function closeDetail() {
+  state.selectedId = null;
+  state.reveal = false;
+  syncDetail();
+}
+function stepDetail(dir) {
+  const ids = visibleIds();
+  if (!ids.length) return null;
+  let i = ids.indexOf(state.selectedId);
+  i = i < 0 ? 0 : (i + dir + ids.length) % ids.length;
+  return openDetail(ids[i]);
+}
+function toggleReveal() {
+  state.reveal = !state.reveal;
+  syncDetail();
+  return state.reveal;
+}
+function setPaused(p) {
+  state.paused = !!p;
+  syncPauseUI();
+  return state.paused;
+}
+function startAfterimage(seconds) {
+  state.afterimage = { phase: "staring", remaining: seconds != null ? seconds : 20 };
+  syncDetailControls();
+  drawDetail();
+  return state.afterimage;
+}
+function tick(dtSec) {
+  if (!state.paused) state.t += dtSec;
+  const ai = state.afterimage;
+  if (ai.phase === "staring") {
+    ai.remaining -= dtSec;
+    if (ai.remaining <= 0) { ai.phase = "blank"; ai.remaining = 0; syncDetailControls(); }
+  }
+  return state.t;
+}
+
+/* ============ DOM ============ */
+const $ = id => document.getElementById(id);
+const galleryEl = $("gallery");
+const detailCanvas = $("detailCanvas");
+const detailCtx = detailCanvas && detailCanvas.getContext ? detailCanvas.getContext("2d") : null;
+
+function buildGallery() {
+  galleryEl.innerHTML = "";
+  ILLUSIONS.forEach(ill => {
+    const card = document.createElement("button");
+    card.className = "card";
+    card.dataset.illusion = ill.id;
+    card.dataset.cat = ill.cat;
+    const cv = document.createElement("canvas");
+    cv.width = 320; cv.height = 240;
+    cv.setAttribute("aria-hidden", "true");
+    card.appendChild(cv);
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = ill.name + " ";
+    const tag = document.createElement("span");
+    tag.className = "tag cat"; tag.textContent = CATEGORIES[ill.cat];
+    name.appendChild(tag);
+    if (ill.animated) {
+      const a = document.createElement("span");
+      a.className = "tag anim"; a.textContent = "動畫";
+      name.appendChild(document.createTextNode(" "));
+      name.appendChild(a);
+    }
+    if (ill.caution) {
+      const c = document.createElement("span");
+      c.className = "tag warn"; c.textContent = "⚠️ 光敏感";
+      name.appendChild(document.createTextNode(" "));
+      name.appendChild(c);
+    }
+    card.appendChild(name);
+    const en = document.createElement("div");
+    en.className = "en"; en.textContent = ill.en;
+    card.appendChild(en);
+    card.addEventListener("click", () => openDetail(ill.id));
+    galleryEl.appendChild(card);
+    const c2d = cv.getContext ? cv.getContext("2d") : null;
+    renderIllusion(ill.id, c2d, cv.width, cv.height, 1.2, false); // static thumbnail frame
+  });
+}
+function syncGallery() {
+  const vis = new Set(visibleIds());
+  galleryEl.querySelectorAll("[data-illusion]").forEach(card => {
+    card.hidden = !vis.has(card.dataset.illusion);
+  });
+}
+function syncFilterUI() {
+  document.querySelectorAll("[data-filter]").forEach(b =>
+    b.setAttribute("aria-pressed", b.dataset.filter === state.filter ? "true" : "false"));
+}
+function syncPauseUI() {
+  const label = state.paused ? "▶ 繼續動畫" : "⏸ 暫停動畫";
+  const pb = $("pauseBtn");
+  if (pb) { pb.textContent = label; pb.setAttribute("aria-pressed", state.paused ? "true" : "false"); }
+  const pa = $("pauseAllBtn");
+  if (pa) {
+    pa.textContent = state.paused ? "▶ 繼續所有動畫" : "⏸ 暫停所有動畫";
+    pa.setAttribute("aria-pressed", state.paused ? "true" : "false");
+  }
+}
+function drawDetail() {
+  if (!state.selectedId) return;
+  renderIllusion(state.selectedId, detailCtx, detailCanvas.width, detailCanvas.height, state.t, state.reveal);
+}
+function syncDetailControls() {
+  const box = $("detailControls");
+  box.innerHTML = "";
+  const id = state.selectedId;
+  if (id === "afterimage") {
+    const b = document.createElement("button");
+    b.className = "btn"; b.id = "afterimageStart";
+    const ai = state.afterimage;
+    b.textContent = ai.phase === "staring"
+      ? "凝視中…還剩 " + Math.ceil(ai.remaining) + " 秒（盯著黑點）"
+      : ai.phase === "blank" ? "再玩一次（重新凝視 20 秒）" : "▶ 開始凝視 20 秒";
+    b.addEventListener("click", () => startAfterimage(20));
+    box.appendChild(b);
+  } else if (id === "blind-spot") {
+    const wrap = document.createElement("div");
+    wrap.className = "ctl";
+    const lab = document.createElement("label");
+    lab.textContent = "圓點距離";
+    const out = document.createElement("output");
+    out.id = "blindOut"; out.textContent = Math.round(state.blindOffset * 100) + " %";
+    lab.appendChild(out);
+    const slider = document.createElement("input");
+    slider.type = "range"; slider.id = "blindSlider";
+    slider.min = "0.12"; slider.max = "0.55"; slider.step = "0.01";
+    slider.value = state.blindOffset;
+    slider.addEventListener("input", e => {
+      state.blindOffset = parseFloat(e.target.value);
+      out.textContent = Math.round(state.blindOffset * 100) + " %";
+      drawDetail();
+    });
+    wrap.appendChild(lab); wrap.appendChild(slider);
+    box.appendChild(wrap);
+  } else if (id === "waterfall") {
+    const b = document.createElement("button");
+    b.className = "btn"; b.id = "waterfallToggle";
+    b.textContent = state.waterfallTest ? "↩ 回到移動條紋" : "👁 看靜止測試圖";
+    b.setAttribute("aria-pressed", state.waterfallTest ? "true" : "false");
+    b.addEventListener("click", () => {
+      state.waterfallTest = !state.waterfallTest;
+      syncDetailControls(); drawDetail();
+    });
+    box.appendChild(b);
+    const hint = document.createElement("span");
+    hint.className = "hint";
+    hint.textContent = " 先盯著十字看移動條紋約 20 秒，再切換到測試圖。";
+    box.appendChild(hint);
+  }
+}
+function syncDetail() {
+  const panel = $("detailPanel");
+  const ill = getIllusion(state.selectedId);
+  if (!ill) { panel.hidden = true; return; }
+  panel.hidden = false;
+  $("detailName").textContent = ill.name;
+  $("detailEn").textContent = ill.en + " · " + CATEGORIES[ill.cat] +
+    (ill.animated ? " · 動畫（可暫停）" : "") + (ill.caution ? " · ⚠️ 光敏感注意" : "");
+  $("detailDesc").textContent = ill.desc;
+  $("detailHint").textContent = ill.caution
+    ? "⚠️ 此錯覺含運動/閃爍成分，光敏感或感到不適者請停止觀看；動畫可隨時暫停。"
+    : "";
+  const rb = $("revealBtn");
+  rb.textContent = state.reveal ? "🙈 隱藏真相" : "🔍 揭曉真相";
+  rb.setAttribute("aria-pressed", state.reveal ? "true" : "false");
+  $("pauseBtn").hidden = !ill.animated;
+  const box = $("revealBox");
+  box.hidden = !state.reveal;
+  if (state.reveal) {
+    const m = ill.measure ? ill.measure() : null;
+    box.textContent = "真相：" + ill.revealText +
+      (m ? "（量測：" + m.label + " = " + m.a + " vs " + m.b + "）" : "");
+  }
+  syncDetailControls();
+  syncPauseUI();
+  drawDetail();
+}
+
+document.querySelectorAll("[data-filter]").forEach(b =>
+  b.addEventListener("click", () => setFilter(b.dataset.filter)));
+$("pauseAllBtn").addEventListener("click", () => setPaused(!state.paused));
+$("pauseBtn").addEventListener("click", () => setPaused(!state.paused));
+$("revealBtn").addEventListener("click", () => toggleReveal());
+$("closeDetailBtn").addEventListener("click", () => closeDetail());
+$("prevBtn").addEventListener("click", () => stepDetail(-1));
+$("nextBtn").addEventListener("click", () => stepDetail(1));
+
+buildGallery();
+syncGallery();
+syncFilterUI();
+syncPauseUI();
+
+let lastTs = null;
+function frame(ts) {
+  if (lastTs != null) {
+    const dt = Math.min(0.1, (ts - lastTs) / 1000);
+    const wasStaring = state.afterimage.phase === "staring";
+    tick(dt);
+    const ill = getIllusion(state.selectedId);
+    if (ill && (ill.animated && !state.paused)) drawDetail();
+    if (wasStaring && state.selectedId === "afterimage") {
+      drawDetail();
+      if (state.afterimage.phase === "staring") syncDetailControls();
+    }
+  }
+  lastTs = ts;
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(frame);
+}
+if (typeof requestAnimationFrame === "function") requestAnimationFrame(frame);
+
+window.__app = {
+  ILLUSIONS, ILLUSION_BY_ID, CATEGORIES,
+  state, getIllusion, visibleIds, setFilter,
+  renderIllusion, openDetail, closeDetail, stepDetail,
+  toggleReveal, setPaused, startAfterimage, tick,
+  syncDetail, drawDetail,
+};
+</script>
+</body>
+</html>
